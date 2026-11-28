@@ -69,24 +69,3 @@ La variante debug se usa durante el desarrollo y se firma automáticamente con l
 2. Guardar la llave de demostración en la raíz y completar signing.properties usando signing.properties.example.
 3. Generar la variante release.
 4. Revisar app/build/outputs/apk/release/.
-
-El APK no pudo generarse en este entorno porque no hay Android SDK ni herramienta keytool disponibles. No subir llaves reutilizadas, credenciales ni contraseñas personales a un repositorio público. Si la pauta exige adjuntar un .jks, crear una llave exclusiva para esta entrega.
-
-## Evidencia GitHub y Trello
-
-Repositorio indicado por el usuario: https://github.com/StatiX5893/TioTecPreventivo
-
-El entorno actual no pudo conectarse a GitHub para enviar cambios. Copia estos archivos al clon local del repositorio, revisa la diferencia, realiza commits reales con los integrantes y súbelos antes de la fecha de cierre. Completa también nombres y número de equipo en la ficha de entrega. Mantén en Trello las tareas distribuidas y adjunta capturas del tablero.
-
-## Limitaciones conocidas
-
-- Este proyecto se generó desde cero y no se integró con el código original porque el ZIP no pudo descargarse aquí.
-- La compilación Android y la ejecución de pruebas no se pudieron verificar en este entorno.
-- Falta medir formalmente la cobertura y generar el APK firmado.
-- Los servicios no incluyen autenticación; son una demostración académica local.
-- Para producción se deben configurar HTTPS, autenticación, validación y gestión segura de secretos.
-
-## Preparación de firma
-
-Copia signing.properties.example a signing.properties y completa los valores locales. Este archivo se ignora con Git. Crea el keystore desde Android Studio; no uses en este proyecto una llave de otra aplicación.
-
