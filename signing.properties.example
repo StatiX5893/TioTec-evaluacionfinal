@@ -1,0 +1,5 @@
+storeFile=demo-release.jks
+storePassword=REEMPLAZAR_LOCALMENTE
+keyAlias=tiotec-demo
+keyPassword=REEMPLAZAR_LOCALMENTE
+
