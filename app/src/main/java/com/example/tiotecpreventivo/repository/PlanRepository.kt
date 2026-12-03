@@ -1,15 +1,21 @@
 package com.example.tiotecpreventivo.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.tiotecpreventivo.model.AccionPreventiva
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import okhttp3.MediaType
+import okhttp3.RequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import retrofit2.HttpException
 
 // Una sola instancia de DataStore para este archivo.
 private val Context.planDataStore by preferencesDataStore(
@@ -28,6 +34,9 @@ class PlanRepository(context: Context) {
     private val claveAcciones = stringPreferencesKey("acciones")
     private val claveEvaluacion = stringPreferencesKey("evaluacion_del_plan")
     private val prefijoProgreso = "acciones_completadas_"
+    private val prefijoEnvio = "plan_pendiente_"
+    private val api = crearPlanApi()
+    val servidorConfigurado = api != null
 
     // Lee los datos guardados y los convierte en acciones.
     val plan: Flow<PlanGuardado> =
@@ -81,7 +90,48 @@ class PlanRepository(context: Context) {
                 preferencias[claveEvaluacion] = evaluacionId
                 preferencias[stringSetPreferencesKey("$prefijoProgreso$evaluacionId")] =
                     acciones.filter { it.completada }.map { it.id }.toSet()
+                if (servidorConfigurado) prepararEnvio(preferencias, evaluacionId, arreglo)
             }
         }
     }
+
+    suspend fun sincronizar() {
+        val servidor = api ?: return
+
+        // Incluye el plan que ya existía cuando se instaló la sincronización.
+        appContext.planDataStore.edit { preferencias ->
+            val evaluacionId = preferencias[claveEvaluacion] ?: return@edit
+            if (preferencias[claveRevision(evaluacionId)] == null) {
+                prepararEnvio(preferencias, evaluacionId, JSONArray(preferencias[claveAcciones] ?: "[]"))
+            }
+        }
+
+        val preferencias = appContext.planDataStore.data.first()
+        for (clave in preferencias.asMap().keys) {
+            if (!clave.name.startsWith(prefijoEnvio)) continue
+            val claveEnvio = stringPreferencesKey(clave.name)
+            val mensaje = preferencias[claveEnvio] ?: continue
+            val id = clave.name.removePrefix(prefijoEnvio)
+            val cuerpo = RequestBody.create(MediaType.parse("application/json; charset=utf-8"), mensaje)
+            val respuesta = servidor.guardar(id, cuerpo)
+            if (!respuesta.isSuccessful) throw HttpException(respuesta)
+
+            appContext.planDataStore.edit { actuales ->
+                // Conserva un check que se hizo mientras se enviaba la versión anterior.
+                if (actuales[claveEnvio] == mensaje) actuales.remove(claveEnvio)
+            }
+        }
+    }
+
+    private fun prepararEnvio(preferencias: MutablePreferences, evaluacionId: String, acciones: JSONArray) {
+        val claveRevision = claveRevision(evaluacionId)
+        val revision = (preferencias[claveRevision] ?: 0L) + 1L
+        preferencias[claveRevision] = revision
+        preferencias[stringPreferencesKey("$prefijoEnvio$evaluacionId")] = JSONObject()
+            .put("revision", revision)
+            .put("acciones", acciones)
+            .toString()
+    }
+
+    private fun claveRevision(evaluacionId: String) = longPreferencesKey("revision_plan_$evaluacionId")
 }

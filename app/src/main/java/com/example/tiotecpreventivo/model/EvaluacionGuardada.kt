@@ -9,5 +9,6 @@ data class EvaluacionGuardada(
     val tieneActualizaciones: Boolean,
     val tieneDobleFactor: Boolean,
     val tieneRecuperacion: Boolean,
-    val accionesCompletadas: Set<String>? = null
+    val accionesCompletadas: Set<String>? = null,
+    val sincronizada: Boolean? = null
 )

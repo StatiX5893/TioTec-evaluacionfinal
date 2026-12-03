@@ -67,13 +67,39 @@ La pantalla observa el estado y envía acciones al ViewModel. Los repositorios e
 
 ## Cómo ejecutar
 
-1. Clonar o descargar https://github.com/StatiX5893/TioTecPreventivo.
+1. Clonar o descargar https://github.com/StatiX5893/TioTec-evaluacionfinal.
 2. Abrir en Android Studio la carpeta que contiene `settings.gradle.kts` y `gradlew`.
 3. Instalar los componentes de SDK solicitados y sincronizar Gradle. La descarga inicial de dependencias requiere internet.
 4. Seleccionar un emulador o dispositivo compatible.
 5. Ejecutar la configuración `app` con Run.
 
-Las funciones implementadas no necesitan servidor ni inicio de sesión.
+La evaluación y el plan funcionan con almacenamiento local. Para sincronizar los datos y consultar el avance en MySQL se necesitan MySQL 8.4, Java 17 o superior y Maven.
+
+1. En MySQL Workbench, abrir y ejecutar `backend/mysql/setup-mysql.sql` con una cuenta administradora. Si el script crea el usuario `tiotec_app`, guardar la contraseña que devuelve MySQL. Si el usuario ya existía, usar su contraseña actual.
+2. Desde la raíz del proyecto, abrir una terminal de PowerShell para el servicio del plan. Introducir la contraseña local cuando se solicite.
+
+```powershell
+$env:TIOTEC_PLAN_DB_PASSWORD = Read-Host 'Contraseña de tiotec_app'
+Set-Location .\backend\plan-service
+mvn spring-boot:run
+```
+
+3. Una vez que el servicio del plan inicie en el puerto `8082`, abrir otra terminal de PowerShell desde la raíz del proyecto e iniciar el servicio de evaluaciones.
+
+```powershell
+$env:TIOTEC_DB_PASSWORD = Read-Host 'Contraseña de tiotec_app'
+Set-Location .\backend\evaluation-service
+mvn spring-boot:run
+```
+
+4. Con ambos servicios activos, abrir y ejecutar `backend/mysql/datos-demo.sql` en Workbench para cargar dos evaluaciones ficticias. La consulta final muestra **Demo Ana** con **3 de 4** y **Demo Luis** con **2 de 4**. Se puede ejecutar de nuevo sin duplicar los ejemplos.
+5. Para probar el flujo desde la app, ejecutar la variante `debug` en el emulador de Android Studio, completar una evaluación y marcar una actividad del plan. En Android 17, permitir el acceso a la red local cuando se solicite. Si un servicio estuvo detenido, reintentar desde **Sincronizar historial** o **Sincronizar plan**.
+
+La variante `debug` del emulador conecta con el servicio de evaluaciones en `10.0.2.2:8081` y el servicio del plan en `10.0.2.2:8082`. En Workbench, volver a ejecutar esta consulta para ver las medidas activas y el progreso:
+
+```sql
+SELECT * FROM tiotec_evaluaciones.vista_evaluaciones;
+```
 
 Para compilar desde PowerShell en la raíz del proyecto:
 
@@ -104,7 +130,7 @@ Cada pulsación válida de Ver resultado añade un registro al historial, inclus
 - FileProvider comparte la Uri del archivo y restringe las rutas a la subcarpeta privada `fotos/`.
 - La fotografía es opcional y no se incorpora al historial.
 - La notificación implementada es inmediata y manual; no es un recordatorio programado.
-- INTERNET está declarado como preparación para la integración de API pendiente.
+- INTERNET permite sincronizar las evaluaciones y el plan con los microservicios locales.
 
 ## Comprobaciones manuales realizadas
 
@@ -123,7 +149,7 @@ Estas comprobaciones son manuales; no constituyen una suite automatizada.
 
 ## Limitaciones y pendientes
 
-- API REST todavía no consumida desde la app. Se preparó un recurso de consejos educativos en MockAPI, pero su integración no está terminada.
+- Los servicios propios se consumen con Retrofit. La integración de la API externa de consejos educativos sigue pendiente.
 - Pantalla de contenido educativo remoto y solicitudes de asistencia simuladas pendientes.
 - Adaptabilidad con Window Size Classes pendiente. El desplazamiento vertical de formularios no sustituye diseños adaptativos.
 - Recordatorios programados pendientes; existe un aviso inmediato de prueba.
@@ -136,7 +162,7 @@ Estas comprobaciones son manuales; no constituyen una suite automatizada.
 
 ## Repositorio y planificación
 
-- GitHub: https://github.com/StatiX5893/TioTecPreventivo
+- GitHub: https://github.com/StatiX5893/TioTec-evaluacionfinal
 - Trello: (https://trello.com/b/s5sFOZag/tiotec-preventivo)
 
 Los commits y el tablero registran avances reales. Las tareas pendientes no se presentan como funcionalidades terminadas.

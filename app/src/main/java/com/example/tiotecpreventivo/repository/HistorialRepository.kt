@@ -6,9 +6,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.tiotecpreventivo.model.EvaluacionGuardada
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
+import retrofit2.HttpException
 
 private val Context.historialDataStore by preferencesDataStore(
     name = "historial_evaluaciones"
@@ -18,6 +20,8 @@ class HistorialRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val claveHistorial = stringPreferencesKey("evaluaciones")
+    private val api = crearEvaluacionesApi()
+    val servidorConfigurado = api != null
 
     val evaluaciones: Flow<List<EvaluacionGuardada>> =
         appContext.historialDataStore.data.map { preferencias ->
@@ -27,7 +31,31 @@ class HistorialRepository(context: Context) {
     suspend fun guardar(evaluacion: EvaluacionGuardada) {
         actualizarHistorial { anteriores ->
             // El registro nuevo aparece primero.
-            listOf(evaluacion) + anteriores.filterNot { it.id == evaluacion.id }
+            listOf(evaluacion.copy(sincronizada = if (servidorConfigurado) false else null)) +
+                anteriores.filterNot { it.id == evaluacion.id }
+        }
+    }
+
+    suspend fun sincronizar() {
+        val servidor = api ?: return
+
+        evaluaciones.first().filter { it.sincronizada == false }.forEach { pendiente ->
+            val respuesta = servidor.guardar(pendiente.id, EvaluacionRemota(pendiente))
+            if (!respuesta.isSuccessful) throw HttpException(respuesta)
+            actualizarHistorial { locales ->
+                locales.map { registro ->
+                    if (registro.id == pendiente.id) registro.copy(sincronizada = true) else registro
+                }
+            }
+        }
+
+        val remotas = servidor.listar().mapNotNull { it.paraHistorial() }
+        actualizarHistorial { locales ->
+            val porId = remotas.associateBy { it.id }.toMutableMap()
+            for (local in locales) {
+                if (local.sincronizada == false || local.id !in porId) porId[local.id] = local
+            }
+            porId.values.sortedByDescending { it.fecha }
         }
     }
 
@@ -59,7 +87,8 @@ class HistorialRepository(context: Context) {
                     tieneActualizaciones =
                         objeto.getBoolean("actualizaciones"),
                     tieneDobleFactor = objeto.getBoolean("dobleFactor"),
-                    tieneRecuperacion = objeto.getBoolean("recuperacion")
+                    tieneRecuperacion = objeto.getBoolean("recuperacion"),
+                    sincronizada = if (objeto.has("sincronizada")) objeto.getBoolean("sincronizada") else null
                 )
             )
         }
@@ -86,6 +115,7 @@ class HistorialRepository(context: Context) {
             )
             objeto.put("dobleFactor", evaluacion.tieneDobleFactor)
             objeto.put("recuperacion", evaluacion.tieneRecuperacion)
+            evaluacion.sincronizada?.let { objeto.put("sincronizada", it) }
 
             arreglo.put(objeto)
         }

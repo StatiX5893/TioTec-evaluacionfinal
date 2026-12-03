@@ -1,5 +1,8 @@
 package com.example.tiotecpreventivo.ui.screens
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,7 +23,17 @@ fun HistorialScreen(
 ) {
     val evaluaciones by viewModel.evaluaciones.collectAsState()
     val error by viewModel.error.collectAsState()
+    val sincronizando by viewModel.sincronizando.collectAsState()
+    val estadoServidor by viewModel.estadoServidor.collectAsState()
     var detalleAbiertoId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val solicitarRedLocal = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.sincronizarHistorial()
+    }
+
+    LaunchedEffect(viewModel) { viewModel.sincronizarHistorial() }
 
     val formatoFecha = remember {
         SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
@@ -46,6 +59,23 @@ fun HistorialScreen(
                     text = mensaje,
                     color = MaterialTheme.colorScheme.error
                 )
+            }
+
+            if (viewModel.servidorConfigurado) {
+                OutlinedButton(
+                    onClick = {
+                        if (viewModel.faltaPermisoDeRedLocal()) {
+                            solicitarRedLocal.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                        } else {
+                            viewModel.sincronizarHistorial()
+                        }
+                    },
+                    enabled = !sincronizando,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (sincronizando) "Sincronizando…" else "Sincronizar historial")
+                }
+                estadoServidor?.let { Text(it) }
             }
 
             if (evaluaciones.isEmpty()) {
@@ -85,6 +115,11 @@ fun HistorialScreen(
                         )
 
                         Text("Al evaluar · $medidasActivas de ${respuestas.size} medidas ya activas")
+                        when (evaluacion.sincronizada) {
+                            true -> Text("Guardada en el servidor", style = MaterialTheme.typography.bodySmall)
+                            false -> Text("Pendiente de sincronizar", style = MaterialTheme.typography.bodySmall)
+                            null -> Unit
+                        }
 
                         if (completadas != null && accionesDelPlan.isNotEmpty()) {
                             val totalCompletadas = accionesDelPlan.count { (id, _, _) -> id in completadas }

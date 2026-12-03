@@ -41,6 +41,15 @@ fun PlanScreen(
     val plan by viewModel.plan.collectAsState()
     val evaluacionId = plan.evaluacionId
     val acciones = plan.acciones
+    val estadoServidor by viewModel.estadoServidor.collectAsState()
+    val sincronizando by viewModel.sincronizando.collectAsState()
+    val solicitarRedLocal = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { viewModel.sincronizarPlan() }
+
+    LaunchedEffect(viewModel, evaluacionId) {
+        if (evaluacionId != null) viewModel.sincronizarPlan()
+    }
     val pendientes = acciones.count { !it.completada }
     val completadas = acciones.size - pendientes
     val accionesEnConfirmacion = remember(evaluacionId) { mutableStateListOf<String>() }
@@ -257,6 +266,23 @@ fun PlanScreen(
 
             if (mensajeNotificacion.isNotEmpty()) {
                 Text(mensajeNotificacion)
+            }
+
+            if (viewModel.servidorConfigurado && evaluacionId != null) {
+                estadoServidor?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                OutlinedButton(
+                    onClick = {
+                        if (viewModel.faltaPermisoDeRedLocal()) {
+                            solicitarRedLocal.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                        } else {
+                            viewModel.sincronizarPlan()
+                        }
+                    },
+                    enabled = !sincronizando,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (sincronizando) "Sincronizando…" else "Sincronizar plan")
+                }
             }
 
             OutlinedButton(
