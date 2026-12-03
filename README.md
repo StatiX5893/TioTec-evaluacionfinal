@@ -1,71 +1,144 @@
-# TíoTec Preventivo
+TíoTec Preventivo
 
-Aplicación Android para practicar hábitos básicos de seguridad digital con información ficticia. Este paquete contiene una implementación nueva preparada para el avance de la Evaluación Parcial 4 de DSY1105. Se generó a partir de la descripción funcional del README anterior, porque el código del ZIP no pudo recuperarse desde este entorno. Antes de entregar, abre el proyecto en Android Studio, sincroniza dependencias, ejecuta la app y corrige cualquier problema local.
+Aplicación académica Android de evaluación y orientación preventiva en seguridad digital. Proyecto de DSY1105, Desarrollo de Aplicaciones Móviles, Evaluación Parcial 2.
 
-## Contexto y alcance
+## Autor
 
-La app guía una autoevaluación de cuatro medidas: respaldos, actualizaciones, autenticación en dos pasos y recuperación de cuentas. Presenta recomendaciones para respuestas No, permite mantener un plan de acciones e historial, y consulta una guía de autenticación de OWASP. Usa alias y dispositivos ficticios. No diagnostica el teléfono ni solicita credenciales reales.
+- Nombre y apellido: COMPLETAR ANTES DE ENTREGAR.
+- Número de equipo, si corresponde: COMPLETAR.
+- GitHub: StatiX5893.
+- Desarrollo individual.
 
-## Arquitectura
+## Objetivo
 
-- Android: Kotlin, Jetpack Compose, MVVM, StateFlow, Repository y Retrofit.
-- Microservicio de evaluaciones: Spring Boot, Spring Data JPA y H2, puerto 8081.
-- Microservicio de plan preventivo: Spring Boot, Spring Data JPA y H2, puerto 8082.
-- API externa: OWASP Authentication Cheat Sheet en GitHub Raw, consultada con Retrofit.
-- Pruebas: JUnit y MockK en la app; pruebas de servicio con Spring Boot Test.
+Ayudar a personas no especialistas a revisar hábitos de respaldo, actualizaciones, autenticación de dos factores y recuperación de cuentas, mediante perfiles y dispositivos ficticios.
 
-En el emulador Android, la app llama a los servicios locales mediante 10.0.2.2. En un teléfono físico, reemplaza ese host por la IP LAN del computador que ejecuta Spring Boot y asegúrate de que ambos dispositivos estén en la misma red.
+La orientación se basa en respuestas del usuario. No se analiza automáticamente el dispositivo ni se realiza un diagnóstico de seguridad. No ingresar contraseñas, códigos, información personal ni incidentes reales.
 
-## Endpoints propios
+## Funcionalidades implementadas
 
-| Servicio | Método | Endpoint | Función |
-|---|---|---|---|
-| Evaluaciones | GET | /api/evaluations | Listar evaluaciones |
-| Evaluaciones | POST | /api/evaluations | Crear evaluación |
-| Evaluaciones | PUT | /api/evaluations/{id} | Actualizar evaluación |
-| Evaluaciones | DELETE | /api/evaluations/{id} | Eliminar evaluación |
-| Plan preventivo | GET | /api/plans | Listar acciones |
-| Plan preventivo | POST | /api/plans | Crear acción |
-| Plan preventivo | PUT | /api/plans/{id} | Cambiar acción |
-| Plan preventivo | DELETE | /api/plans/{id} | Eliminar acción |
+- Inicio con acceso al flujo de evaluación, plan e historial.
+- Perfil ficticio con alias, nivel de experiencia y confirmación de datos ficticios.
+- Registro de dispositivo de prueba con nombre, tipo y sistema operativo.
+- Validaciones gestionadas desde ViewModels y mensajes visuales.
+- Cuestionario de cuatro preguntas Sí/No con validación de respuestas completas.
+- Resultados con cantidad de medidas activas y recomendaciones para respuestas No.
+- Checklist preventivo con acciones pendientes/completadas y contador.
+- Persistencia del plan y sus marcas mediante DataStore Preferences.
+- Historial persistente con alias ficticio, dispositivo, fecha y resultado.
+- Navegación mediante Navigation Compose y botones de regreso.
+- AnimatedVisibility para mostrar y ocultar el error del cuestionario.
+- Notificación preventiva inmediata de prueba, canal y solicitud de permiso en Android 13 o superior. Al tocarla, abre la app.
+- Captura opcional de foto con la cámara del sistema y visualización dentro del formulario mediante FileProvider.
 
-## API externa
+## Regla de orientación
 
-El cliente consulta:
-https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Authentication_Cheat_Sheet.md
+Cada respuesta Sí suma una medida activa, de un total de cuatro:
 
-La pantalla de Consejos muestra fragmentos de la guía externa. La fuente es el proyecto oficial OWASP Cheat Sheet Series.
+| Medidas activas | Orientación |
+| --- | --- |
+| 4 | Mantén tus hábitos preventivos |
+| 2 o 3 | Hay medidas por mejorar |
+| 0 o 1 | Prioriza las medidas pendientes |
+
+Cada respuesta No genera una recomendación. Es una regla simplificada del prototipo académico, no una escala de riesgo validada.
+
+## Tecnologías y arquitectura
+
+Kotlin, Android Studio, Jetpack Compose, Material 3, MVVM, StateFlow, corrutinas, Navigation Compose y DataStore Preferences con serialización JSON. Recursos nativos mediante Activity Result API, FileProvider y NotificationCompat.
+
+- Android mínimo configurado: API 24.
+- SDK de compilación y destino: API 37.
+- Pruebas de desarrollo en emulador API 37.
+
+Paquetes bajo `app/src/main/java/com/example/tiotecpreventivo/`:
+
+```text
+model/          Datos de formularios, errores, acciones y evaluaciones
+viewmodel/      Estado, validaciones y coordinación con repositorios
+repository/     Persistencia del plan y del historial
+ui/screens/     Pantallas Compose
+ui/theme/       Tema, colores y tipografía
+navigation/     Destinos y navegación
+notifications/  Canal y aviso preventivo
+camera/         Preparación del archivo y Uri de la foto
+MainActivity.kt Punto de entrada y creación de ViewModels
+```
+
+La pantalla observa el estado y envía acciones al ViewModel. Los repositorios encapsulan el almacenamiento local.
 
 ## Cómo ejecutar
 
-### Microservicios
+1. Clonar o descargar https://github.com/StatiX5893/TioTecPreventivo.
+2. Abrir en Android Studio la carpeta que contiene `settings.gradle.kts` y `gradlew`.
+3. Instalar los componentes de SDK solicitados y sincronizar Gradle. La descarga inicial de dependencias requiere internet.
+4. Seleccionar un emulador o dispositivo compatible.
+5. Ejecutar la configuración `app` con Run.
 
-Se requiere JDK 17 y Maven. Abrir una terminal en cada carpeta y ejecutar:
+Las funciones implementadas no necesitan servidor ni inicio de sesión.
 
-- backend/evaluation-service: mvn spring-boot:run
-- backend/plan-service: mvn spring-boot:run
+Para compilar desde PowerShell en la raíz del proyecto:
 
-Cada servicio usa una base H2 local. Los archivos de datos se crean al iniciar los servicios.
+```powershell
+.\gradlew.bat assembleDebug
+```
 
-### App Android
+El APK de depuración se genera normalmente en `app/build/outputs/apk/debug/app-debug.apk`.
 
-1. Abrir en Android Studio la carpeta raíz del proyecto.
-2. Usar JDK 17 y permitir que Gradle sincronice las dependencias.
-3. Iniciar los dos microservicios.
-4. Iniciar un emulador Android.
-5. Ejecutar la configuración app.
+## Recorrido de prueba
 
-## Pruebas
+1. Pulsar Comenzar evaluación.
+2. Ingresar un alias ficticio como UsuarioDemo, seleccionar nivel y confirmar uso de datos ficticios.
+3. Registrar EquipoDemo, tipo y sistema operativo. La foto es opcional.
+4. Responder el cuestionario y abrir el resultado.
+5. Regresar al inicio y abrir el plan. Marcar acciones y observar el contador.
+6. Consultar el historial.
+7. Detener y volver a ejecutar la aplicación sin desinstalarla. Comprobar que el plan y el historial permanecen.
+8. Desde el plan, probar el aviso preventivo y revisar el panel de notificaciones.
+9. En el dispositivo, tomar y aceptar una foto de prueba; comprobar su visualización.
 
-Desde cada módulo Spring Boot, ejecutar mvn test. En Android Studio, ejecutar las pruebas de app/src/test.
+Cada pulsación válida de Ver resultado añade un registro al historial, incluso con respuestas repetidas.
 
-Las pruebas incluidas validan el cálculo de medidas/recomendaciones, el filtrado de consejos y operaciones básicas de los servicios. La cobertura porcentual no se ha medido en este entorno; verificar que la lógica alcance el 80% exigido antes de presentar ese porcentaje como logrado.
+## Recursos nativos y permisos
 
-## APK firmado
+- POST_NOTIFICATIONS: autorización solicitada cuando corresponde en Android 13 o superior. El usuario puede rechazarla y seguir usando el plan.
+- La cámara se abre mediante una aplicación externa del sistema; no se solicita CAMERA porque no hay acceso directo al sensor.
+- FileProvider comparte la Uri del archivo y restringe las rutas a la subcarpeta privada `fotos/`.
+- La fotografía es opcional y no se incorpora al historial.
+- La notificación implementada es inmediata y manual; no es un recordatorio programado.
+- INTERNET está declarado como preparación para la integración de API pendiente.
 
-La variante debug se usa durante el desarrollo y se firma automáticamente con la clave de depuración. Para generar el APK release:
+## Comprobaciones manuales realizadas
 
-1. Crear una llave de evaluación con Android Studio en Build > Generate Signed Bundle / APK.
-2. Guardar la llave de demostración en la raíz y completar signing.properties usando signing.properties.example.
-3. Generar la variante release.
-4. Revisar app/build/outputs/apk/release/.
+- Compilación y ejecución en emulador.
+- Mensajes de error del perfil y dispositivo.
+- Navegación y conservación de estado durante el recorrido.
+- Cuatro respuestas Sí: 4 de 4 medidas, sin recomendaciones pendientes.
+- Cuatro respuestas No: 0 de 4 medidas, con cuatro recomendaciones.
+- Casillas y contador del plan.
+- Recuperación del plan e historial tras detener y ejecutar nuevamente.
+- Mensaje animado de validación del cuestionario.
+- Envío y visualización de notificación.
+- Captura y visualización de foto dentro de la app.
+
+Estas comprobaciones son manuales; no constituyen una suite automatizada.
+
+## Limitaciones y pendientes
+
+- API REST todavía no consumida desde la app. Se preparó un recurso de consejos educativos en MockAPI, pero su integración no está terminada.
+- Pantalla de contenido educativo remoto y solicitudes de asistencia simuladas pendientes.
+- Adaptabilidad con Window Size Classes pendiente. El desplazamiento vertical de formularios no sustituye diseños adaptativos.
+- Recordatorios programados pendientes; existe un aviso inmediato de prueba.
+- Perfil y formulario del dispositivo no tienen persistencia independiente. El historial conserva el alias y nombre del dispositivo de cada evaluación.
+- El plan corresponde a la última evaluación, sin separación por dispositivo. Conserva marcas de acciones con el mismo identificador al regenerarse.
+- La foto no está integrada al historial ni a un catálogo persistente de dispositivos.
+- El cuestionario usa un error general; no todas las validaciones tienen iconos por campo.
+- Roles de administración y supervisión de contenidos no implementados.
+- Pendiente ampliar pruebas, manejo de fallos y accesibilidad.
+
+## Repositorio y planificación
+
+- GitHub: https://github.com/StatiX5893/TioTecPreventivo
+- Trello: (https://trello.com/b/s5sFOZag/tiotec-preventivo)
+
+Los commits y el tablero registran avances reales. Las tareas pendientes no se presentan como funcionalidades terminadas.
