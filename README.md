@@ -4,10 +4,8 @@ Aplicación académica Android de evaluación y orientación preventiva en segur
 
 ## Autor
 
-- Nombre y apellido: COMPLETAR ANTES DE ENTREGAR.
-- Número de equipo, si corresponde: COMPLETAR.
+- Nombre y apellido: Leonardo Bastidas.
 - GitHub: StatiX5893.
-- Desarrollo individual.
 
 ## Objetivo
 
