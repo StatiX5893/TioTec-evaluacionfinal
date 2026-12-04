@@ -1,6 +1,6 @@
-TíoTec Preventivo
+# TíoTec Preventivo
 
-Aplicación académica Android de evaluación y orientación preventiva en seguridad digital. Proyecto de DSY1105, Desarrollo de Aplicaciones Móviles, Evaluación Parcial 2.
+Aplicación académica Android de evaluación y orientación preventiva en seguridad digital. Proyecto de entrega final de DSY1105, Desarrollo de Aplicaciones Móviles.
 
 ## Autor
 
@@ -15,18 +15,21 @@ La orientación se basa en respuestas del usuario. No se analiza automáticament
 
 ## Funcionalidades implementadas
 
-- Inicio con acceso al flujo de evaluación, plan e historial.
-- Perfil ficticio con alias, nivel de experiencia y confirmación de datos ficticios.
-- Registro de dispositivo de prueba con nombre, tipo y sistema operativo.
+- Inicio con acceso a la evaluación, el plan, el historial y los consejos preventivos.
+- Perfil ficticio con alias y nivel de experiencia.
+- Registro de un celular de prueba con nombre y sistema operativo.
 - Validaciones gestionadas desde ViewModels y mensajes visuales.
 - Cuestionario de cuatro preguntas Sí/No con validación de respuestas completas.
 - Resultados con cantidad de medidas activas y recomendaciones para respuestas No.
 - Checklist preventivo con acciones pendientes/completadas y contador.
 - Persistencia del plan y sus marcas mediante DataStore Preferences.
 - Historial persistente con alias ficticio, dispositivo, fecha y resultado.
+- Edición de alias y celular desde el historial y eliminación de evaluaciones con su plan asociado.
+- Sincronización de evaluaciones y planes con dos servicios Spring Boot y una vista de avance en MySQL.
+- Consejos de MockAPI consultados con Retrofit.
 - Navegación mediante Navigation Compose y botones de regreso.
 - AnimatedVisibility para mostrar y ocultar el error del cuestionario.
-- Notificación preventiva inmediata de prueba, canal y solicitud de permiso en Android 13 o superior. Al tocarla, abre la app.
+- Recordatorio preventivo programable desde el plan y solicitud de permiso en Android 13 o superior.
 - Captura opcional de foto con la cámara del sistema y visualización dentro del formulario mediante FileProvider.
 
 ## Regla de orientación
@@ -43,7 +46,7 @@ Cada respuesta No genera una recomendación. Es una regla simplificada del proto
 
 ## Tecnologías y arquitectura
 
-Kotlin, Android Studio, Jetpack Compose, Material 3, MVVM, StateFlow, corrutinas, Navigation Compose y DataStore Preferences con serialización JSON. Recursos nativos mediante Activity Result API, FileProvider y NotificationCompat.
+Android usa Kotlin, Jetpack Compose, Material 3, MVVM, StateFlow, DataStore Preferences y Retrofit. Spring Boot expone las API de evaluaciones y planes. Ambos servicios guardan sus datos en MySQL, en las bases `tiotec_evaluaciones` y `tiotec_plan`. MockAPI entrega el contenido de la pantalla de consejos.
 
 - Android mínimo configurado: API 24.
 - SDK de compilación y destino: API 37.
@@ -63,7 +66,7 @@ camera/         Preparación del archivo y Uri de la foto
 MainActivity.kt Punto de entrada y creación de ViewModels
 ```
 
-La pantalla observa el estado y envía acciones al ViewModel. Los repositorios encapsulan el almacenamiento local.
+La pantalla observa el estado y envía acciones al ViewModel. Los repositorios gestionan el almacenamiento local y la comunicación con las API.
 
 ## Cómo ejecutar
 
@@ -75,7 +78,7 @@ La pantalla observa el estado y envía acciones al ViewModel. Los repositorios e
 
 La evaluación y el plan funcionan con almacenamiento local. Para sincronizar los datos y consultar el avance en MySQL se necesitan MySQL 8.4, Java 17 o superior y Maven.
 
-1. En MySQL Workbench, abrir y ejecutar `backend/mysql/setup-mysql.sql` con una cuenta administradora. Si el script crea el usuario `tiotec_app`, guardar la contraseña que devuelve MySQL. Si el usuario ya existía, usar su contraseña actual.
+1. En MySQL Workbench, abrir y ejecutar [`backend/mysql/setup-mysql.sql`](backend/mysql/setup-mysql.sql) con una cuenta administradora. Si el script crea el usuario `tiotec_app`, guardar la contraseña que devuelve MySQL. Si el usuario ya existía, usar su contraseña actual.
 2. Desde la raíz del proyecto, abrir una terminal de PowerShell para el servicio del plan. Introducir la contraseña local cuando se solicite.
 
 ```powershell
@@ -92,7 +95,7 @@ Set-Location .\backend\evaluation-service
 mvn spring-boot:run
 ```
 
-4. Con ambos servicios activos, abrir y ejecutar `backend/mysql/datos-demo.sql` en Workbench para cargar dos evaluaciones ficticias. La consulta final muestra **Demo Ana** con **3 de 4** y **Demo Luis** con **2 de 4**. Se puede ejecutar de nuevo sin duplicar los ejemplos.
+4. Con ambos servicios activos, abrir y ejecutar [`backend/mysql/datos-demo.sql`](backend/mysql/datos-demo.sql) en Workbench para cargar dos evaluaciones ficticias. La consulta final muestra **Demo Ana** con **3 de 4** y **Demo Luis** con **2 de 4**. Se puede ejecutar de nuevo sin duplicar los ejemplos.
 5. Para probar el flujo desde la app, ejecutar la variante `debug` en el emulador de Android Studio, completar una evaluación y marcar una actividad del plan. En Android 17, permitir el acceso a la red local cuando se solicite. Si un servicio estuvo detenido, reintentar desde **Sincronizar historial** o **Sincronizar plan**.
 
 Las variantes `debug` y `release` de demostración en el emulador conectan con el servicio de evaluaciones en `10.0.2.2:8081` y el servicio del plan en `10.0.2.2:8082`. En Workbench, volver a ejecutar esta consulta para ver las medidas activas y el progreso:
@@ -111,7 +114,7 @@ El APK de depuración se genera normalmente en `app/build/outputs/apk/debug/app-
 
 ### APK firmado de demostración
 
-En Android Studio, usar **Build → Generate Signed Bundle / APK → APK** y seleccionar la variante `release`. Elegir o crear el almacén de claves en una carpeta personal. Guardar la clave y sus contraseñas fuera del repositorio.
+En Android Studio, usar **Build → Generate Signed Bundle / APK → APK** y seleccionar la variante `release`. Elegir o crear el almacén de claves en una carpeta personal. Guardar la clave y sus contraseñas fuera del repositorio. Para usar el APK de la entrega, instalar `app-release.apk` en el emulador.
 
 El APK firmado tiene el identificador `com.example.tiotecpreventivo.entrega`, por lo que puede instalarse junto a la app de depuración y parte con su propio almacenamiento. Para demostrar el historial sincronizado con MySQL, instalarlo en el emulador de la misma computadora que ejecuta los dos servicios. La evaluación y el plan locales también están disponibles en un dispositivo físico, y los consejos de MockAPI requieren Internet.
 
@@ -124,8 +127,8 @@ La URL del recurso se configura con `tiotecConsejosUrl` en `gradle.properties`. 
 ## Recorrido de prueba
 
 1. Pulsar Comenzar evaluación.
-2. Ingresar un alias ficticio como UsuarioDemo, seleccionar nivel y confirmar uso de datos ficticios.
-3. Registrar EquipoDemo, tipo y sistema operativo. La foto es opcional.
+2. Ingresar un alias ficticio como `UsuarioDemo` y seleccionar un nivel de experiencia.
+3. Registrar `EquipoDemo` y seleccionar el sistema operativo. La foto es opcional.
 4. Responder el cuestionario y abrir el resultado.
 5. Regresar al inicio y abrir el plan. Marcar acciones y observar el contador.
 6. Consultar el historial. Usar **Editar** para cambiar el alias o el equipo de una evaluación de prueba y **Eliminar** para quitarla junto con su plan. Volver a consultar la vista en MySQL para observar el cambio.
@@ -143,9 +146,9 @@ Desde la raíz del proyecto, ejecutar:
 .\gradlew.bat :app:testDebugUnitTest :app:createDebugUnitTestCoverageReport
 ```
 
-Las pruebas cubren la validación de perfil y dispositivo, las respuestas obligatorias, el recuento de medidas, la orientación y la generación y actualización de acciones del plan. No necesitan un emulador ni una conexión a MySQL o MockAPI.
+Las 12 pruebas cubren la validación de perfil y dispositivo, las respuestas obligatorias, el recuento de medidas, la orientación y la generación y actualización de acciones del plan. Se ejecutan en la JVM local.
 
-Abrir `app/build/reports/coverage/test/debug/index.html` para ver el informe de JaCoCo del módulo. El total del módulo incluye pantallas e integración. Para ver las reglas probadas, revisar `PerfilViewModel`, `DispositivoViewModel`, `EvaluacionViewModel` y `PlanPreventivo` en el informe.
+Abrir `app/build/reports/coverage/test/debug/index.html` para ver el informe de JaCoCo del módulo. La ejecución verificada cubrió **112 de 112 líneas** en `PerfilViewModel`, `DispositivoViewModel`, `EvaluacionViewModel` y `PlanPreventivo`. El total del módulo fue **5 % de instrucciones** y **9 % de ramas**, incluyendo pantallas y código de integración.
 
 ## Recursos nativos y permisos
 
@@ -159,6 +162,8 @@ Abrir `app/build/reports/coverage/test/debug/index.html` para ver el informe de 
 ## Comprobaciones manuales realizadas
 
 - Compilación y ejecución en emulador.
+- Instalación del APK firmado con V2, carga de los cuatro consejos de MockAPI y sincronización de una evaluación de prueba con MySQL.
+- Cambio de **1 de 4** a **2 de 4** al completar una actividad desde el APK firmado y borrado de la evaluación de prueba junto con su plan.
 - Mensajes de error del perfil y dispositivo.
 - Navegación y conservación de estado durante el recorrido.
 - Cuatro respuestas Sí: 4 de 4 medidas, sin recomendaciones pendientes.
@@ -169,12 +174,10 @@ Abrir `app/build/reports/coverage/test/debug/index.html` para ver el informe de 
 - Envío y visualización de notificación.
 - Captura y visualización de foto dentro de la app.
 
-Estas comprobaciones son manuales; no constituyen una suite automatizada.
-
 ## Limitaciones y pendientes
 
 - Los consejos remotos requieren conexión a Internet.
-- Pantalla de contenido educativo remoto y solicitudes de asistencia simuladas pendientes.
+- Solicitudes de asistencia simuladas pendientes.
 - Adaptabilidad con Window Size Classes pendiente. El desplazamiento vertical de formularios no sustituye diseños adaptativos.
 - Perfil y formulario del dispositivo no tienen persistencia independiente. El historial conserva el alias y nombre del dispositivo de cada evaluación.
 - La pantalla del plan muestra el plan activo. El historial conserva el progreso por evaluación en el dispositivo.
@@ -186,6 +189,6 @@ Estas comprobaciones son manuales; no constituyen una suite automatizada.
 ## Repositorio y planificación
 
 - GitHub: https://github.com/StatiX5893/TioTec-evaluacionfinal
-- Trello: (https://trello.com/b/s5sFOZag/tiotec-preventivo)
+- Trello: https://trello.com/b/s5sFOZag/tiotec-preventivo
 
 Los commits y el tablero registran avances reales. Las tareas pendientes no se presentan como funcionalidades terminadas.
