@@ -95,7 +95,7 @@ mvn spring-boot:run
 4. Con ambos servicios activos, abrir y ejecutar `backend/mysql/datos-demo.sql` en Workbench para cargar dos evaluaciones ficticias. La consulta final muestra **Demo Ana** con **3 de 4** y **Demo Luis** con **2 de 4**. Se puede ejecutar de nuevo sin duplicar los ejemplos.
 5. Para probar el flujo desde la app, ejecutar la variante `debug` en el emulador de Android Studio, completar una evaluación y marcar una actividad del plan. En Android 17, permitir el acceso a la red local cuando se solicite. Si un servicio estuvo detenido, reintentar desde **Sincronizar historial** o **Sincronizar plan**.
 
-La variante `debug` del emulador conecta con el servicio de evaluaciones en `10.0.2.2:8081` y el servicio del plan en `10.0.2.2:8082`. En Workbench, volver a ejecutar esta consulta para ver las medidas activas y el progreso:
+Las variantes `debug` y `release` de demostración en el emulador conectan con el servicio de evaluaciones en `10.0.2.2:8081` y el servicio del plan en `10.0.2.2:8082`. En Workbench, volver a ejecutar esta consulta para ver las medidas activas y el progreso:
 
 ```sql
 SELECT * FROM tiotec_evaluaciones.vista_evaluaciones;
@@ -109,6 +109,18 @@ Para compilar desde PowerShell en la raíz del proyecto:
 
 El APK de depuración se genera normalmente en `app/build/outputs/apk/debug/app-debug.apk`.
 
+### APK firmado de demostración
+
+En Android Studio, usar **Build → Generate Signed Bundle / APK → APK** y seleccionar la variante `release`. Elegir o crear el almacén de claves en una carpeta personal. Guardar la clave y sus contraseñas fuera del repositorio.
+
+El APK firmado tiene el identificador `com.example.tiotecpreventivo.entrega`, por lo que puede instalarse junto a la app de depuración y parte con su propio almacenamiento. Para demostrar el historial sincronizado con MySQL, instalarlo en el emulador de la misma computadora que ejecuta los dos servicios. La evaluación y el plan locales también están disponibles en un dispositivo físico, y los consejos de MockAPI requieren Internet.
+
+## Consejos preventivos
+
+La pantalla **Consejos preventivos** consulta un recurso público de MockAPI con Retrofit. Desde el inicio de la app, abre la pantalla con conexión a Internet. Deberían aparecer consejos sobre respaldos, actualizaciones, autenticación y recuperación.
+
+La URL del recurso se configura con `tiotecConsejosUrl` en `gradle.properties`. La API devuelve una lista JSON con `titulo`, `descripcion` y `categoria`. La app muestra solo las categorías respaldos, actualizaciones, autenticación y recuperación.
+
 ## Recorrido de prueba
 
 1. Pulsar Comenzar evaluación.
@@ -116,12 +128,24 @@ El APK de depuración se genera normalmente en `app/build/outputs/apk/debug/app-
 3. Registrar EquipoDemo, tipo y sistema operativo. La foto es opcional.
 4. Responder el cuestionario y abrir el resultado.
 5. Regresar al inicio y abrir el plan. Marcar acciones y observar el contador.
-6. Consultar el historial.
+6. Consultar el historial. Usar **Editar** para cambiar el alias o el equipo de una evaluación de prueba y **Eliminar** para quitarla junto con su plan. Volver a consultar la vista en MySQL para observar el cambio.
 7. Detener y volver a ejecutar la aplicación sin desinstalarla. Comprobar que el plan y el historial permanecen.
 8. Desde el plan, probar el aviso preventivo y revisar el panel de notificaciones.
 9. En el dispositivo, tomar y aceptar una foto de prueba; comprobar su visualización.
 
 Cada pulsación válida de Ver resultado añade un registro al historial, incluso con respuestas repetidas.
+
+## Pruebas unitarias
+
+Desde la raíz del proyecto, ejecutar:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:createDebugUnitTestCoverageReport
+```
+
+Las pruebas cubren la validación de perfil y dispositivo, las respuestas obligatorias, el recuento de medidas, la orientación y la generación y actualización de acciones del plan. No necesitan un emulador ni una conexión a MySQL o MockAPI.
+
+Abrir `app/build/reports/coverage/test/debug/index.html` para ver el informe de JaCoCo del módulo. El total del módulo incluye pantallas e integración. Para ver las reglas probadas, revisar `PerfilViewModel`, `DispositivoViewModel`, `EvaluacionViewModel` y `PlanPreventivo` en el informe.
 
 ## Recursos nativos y permisos
 
@@ -129,7 +153,7 @@ Cada pulsación válida de Ver resultado añade un registro al historial, inclus
 - La cámara se abre mediante una aplicación externa del sistema; no se solicita CAMERA porque no hay acceso directo al sensor.
 - FileProvider comparte la Uri del archivo y restringe las rutas a la subcarpeta privada `fotos/`.
 - La fotografía es opcional y no se incorpora al historial.
-- La notificación implementada es inmediata y manual; no es un recordatorio programado.
+- WorkManager permite programar y cancelar un recordatorio desde el plan preventivo.
 - INTERNET permite sincronizar las evaluaciones y el plan con los microservicios locales.
 
 ## Comprobaciones manuales realizadas
@@ -149,12 +173,11 @@ Estas comprobaciones son manuales; no constituyen una suite automatizada.
 
 ## Limitaciones y pendientes
 
-- Los servicios propios se consumen con Retrofit. La integración de la API externa de consejos educativos sigue pendiente.
+- Los consejos remotos requieren conexión a Internet.
 - Pantalla de contenido educativo remoto y solicitudes de asistencia simuladas pendientes.
 - Adaptabilidad con Window Size Classes pendiente. El desplazamiento vertical de formularios no sustituye diseños adaptativos.
-- Recordatorios programados pendientes; existe un aviso inmediato de prueba.
 - Perfil y formulario del dispositivo no tienen persistencia independiente. El historial conserva el alias y nombre del dispositivo de cada evaluación.
-- El plan corresponde a la última evaluación, sin separación por dispositivo. Conserva marcas de acciones con el mismo identificador al regenerarse.
+- La pantalla del plan muestra el plan activo. El historial conserva el progreso por evaluación en el dispositivo.
 - La foto no está integrada al historial ni a un catálogo persistente de dispositivos.
 - El cuestionario usa un error general; no todas las validaciones tienen iconos por campo.
 - Roles de administración y supervisión de contenidos no implementados.

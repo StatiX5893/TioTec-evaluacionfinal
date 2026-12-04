@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.tiotecpreventivo.model.EvaluacionGuardada
 import com.example.tiotecpreventivo.viewmodel.HistorialViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -26,6 +27,8 @@ fun HistorialScreen(
     val sincronizando by viewModel.sincronizando.collectAsState()
     val estadoServidor by viewModel.estadoServidor.collectAsState()
     var detalleAbiertoId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editarId by rememberSaveable { mutableStateOf<String?>(null) }
+    var eliminarId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val solicitarRedLocal = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -37,6 +40,36 @@ fun HistorialScreen(
 
     val formatoFecha = remember {
         SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+    }
+
+    evaluaciones.firstOrNull { it.id == editarId }?.let { evaluacion ->
+        EditarEvaluacionDialog(
+            evaluacion = evaluacion,
+            onCancelar = { editarId = null },
+            onGuardar = { alias, dispositivo ->
+                viewModel.editarEvaluacion(evaluacion.id, alias, dispositivo)
+                editarId = null
+            }
+        )
+    }
+
+    evaluaciones.firstOrNull { it.id == eliminarId }?.let { evaluacion ->
+        AlertDialog(
+            onDismissRequest = { eliminarId = null },
+            title = { Text("Eliminar evaluación") },
+            text = { Text("Se eliminará la evaluación de «${evaluacion.aliasFicticio}» y su plan asociado.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.eliminarEvaluacion(evaluacion.id)
+                    eliminarId = null
+                }) {
+                    Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { eliminarId = null }) { Text("Cancelar") }
+            }
+        )
     }
 
     Scaffold { innerPadding ->
@@ -143,10 +176,16 @@ fun HistorialScreen(
                             }
                         }
 
-                        TextButton(onClick = {
-                            detalleAbiertoId = if (detalleAbierto) null else evaluacion.id
-                        }) {
-                            Text(if (detalleAbierto) "Ocultar detalle" else "Ver detalle")
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = {
+                                detalleAbiertoId = if (detalleAbierto) null else evaluacion.id
+                            }) {
+                                Text(if (detalleAbierto) "Ocultar detalle" else "Ver detalle")
+                            }
+                            TextButton(onClick = { editarId = evaluacion.id }) { Text("Editar") }
+                            TextButton(onClick = { eliminarId = evaluacion.id }) {
+                                Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
                 }
@@ -160,4 +199,47 @@ fun HistorialScreen(
             }
         }
     }
+}
+
+@Composable
+private fun EditarEvaluacionDialog(
+    evaluacion: EvaluacionGuardada,
+    onCancelar: () -> Unit,
+    onGuardar: (String, String) -> Unit
+) {
+    var alias by rememberSaveable(evaluacion.id) { mutableStateOf(evaluacion.aliasFicticio) }
+    var dispositivo by rememberSaveable(evaluacion.id) { mutableStateOf(evaluacion.dispositivoFicticio) }
+    val datosValidos = alias.trim().length in 3..255 && dispositivo.trim().length in 3..255
+
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text("Editar evaluación") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = alias,
+                    onValueChange = { alias = it },
+                    label = { Text("Alias") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = dispositivo,
+                    onValueChange = { dispositivo = it },
+                    label = { Text("Nombre del celular") },
+                    singleLine = true
+                )
+                if (!datosValidos) {
+                    Text("Cada nombre debe tener entre 3 y 255 caracteres.")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onGuardar(alias, dispositivo) }, enabled = datosValidos) {
+                Text("Guardar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+        }
+    )
 }

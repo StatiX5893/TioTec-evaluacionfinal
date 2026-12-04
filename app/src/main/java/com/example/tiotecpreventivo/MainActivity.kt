@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.example.tiotecpreventivo.navigation.AppNavigation
+import com.example.tiotecpreventivo.viewmodel.ConsejosViewModel
 import com.example.tiotecpreventivo.ui.theme.TioTecPreventivoTheme
 import com.example.tiotecpreventivo.viewmodel.PerfilViewModel
 import com.example.tiotecpreventivo.viewmodel.DispositivoViewModel
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
     private val planViewModel: PlanViewModel by viewModels()
 
     private val historialViewModel: HistorialViewModel by viewModels()
+    private val consejosViewModel: ConsejosViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +37,8 @@ class MainActivity : ComponentActivity() {
                     dispositivoViewModel = dispositivoViewModel,
                     evaluacionViewModel = evaluacionViewModel,
                     planViewModel = planViewModel,
-                    historialViewModel = historialViewModel
+                    historialViewModel = historialViewModel,
+                    consejosViewModel = consejosViewModel
                 )
             }
         }

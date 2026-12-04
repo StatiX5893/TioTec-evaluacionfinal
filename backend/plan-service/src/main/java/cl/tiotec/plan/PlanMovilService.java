@@ -35,6 +35,11 @@ public class PlanMovilService {
         repository.saveAndFlush(plan);
     }
 
+    @Transactional
+    public void eliminar(UUID evaluacionId) {
+        repository.deleteById(evaluacionId.toString());
+    }
+
     private void validar(EstadoPlan estado) {
         if (estado.revision() < 1 || estado.acciones() == null
                 || estado.acciones().size() > ACCIONES_VALIDAS.size()) {

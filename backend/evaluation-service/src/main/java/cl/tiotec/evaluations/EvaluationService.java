@@ -28,7 +28,7 @@ public class EvaluationService {
                 || datos.respuestas().stream().anyMatch(Objects::isNull)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La evaluación no es válida.");
         }
-        if (repository.existsByIdentificadorMovil(id)) return;
+        if (repository.actualizarNombres(id, datos.alias(), datos.dispositivo()) > 0) return;
 
         String respuestas = datos.respuestas().stream().map(String::valueOf).collect(Collectors.joining(","));
         int activas = (int) datos.respuestas().stream().filter(Boolean::booleanValue).count();
@@ -38,8 +38,13 @@ public class EvaluationService {
         try {
             repository.saveAndFlush(evaluacion);
         } catch (DataIntegrityViolationException excepcion) {
-            if (!repository.existsByIdentificadorMovil(id)) throw excepcion;
+            if (repository.actualizarNombres(id, datos.alias(), datos.dispositivo()) == 0
+                    && !repository.existsByIdentificadorMovil(id)) throw excepcion;
         }
+    }
+
+    public void eliminarMovil(UUID id) {
+        repository.eliminarMovil(id);
     }
 
     private boolean nombreValido(String valor) {

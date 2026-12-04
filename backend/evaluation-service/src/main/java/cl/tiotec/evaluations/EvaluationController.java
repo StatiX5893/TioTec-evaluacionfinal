@@ -26,4 +26,10 @@ public class EvaluationController {
     public void guardarMovil(@PathVariable("id") UUID id, @RequestBody MobileEvaluation evaluacion) {
         service.guardarMovil(id, evaluacion);
     }
+
+    @DeleteMapping("/mobile/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarMovil(@PathVariable("id") UUID id) {
+        service.eliminarMovil(id);
+    }
 }

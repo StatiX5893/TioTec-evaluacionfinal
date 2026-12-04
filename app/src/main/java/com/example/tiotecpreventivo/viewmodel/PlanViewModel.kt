@@ -7,8 +7,8 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.tiotecpreventivo.model.AccionPreventiva
 import com.example.tiotecpreventivo.model.EvaluacionUiState
+import com.example.tiotecpreventivo.model.PlanPreventivo
 import com.example.tiotecpreventivo.repository.PlanRepository
 import com.example.tiotecpreventivo.repository.PlanGuardado
 import java.io.IOException
@@ -48,49 +48,7 @@ class PlanViewModel(application: Application) :
     fun generarPlan(evaluacionId: String, evaluacion: EvaluacionUiState) {
         viewModelScope.launch {
             mutex.withLock {
-                val nuevas = mutableListOf<AccionPreventiva>()
-
-                if (evaluacion.tieneRespaldos == false) {
-                    nuevas.add(
-                        AccionPreventiva(
-                            id = "respaldos",
-                            descripcion =
-                                "Configura respaldos periódicos."
-                        )
-                    )
-                }
-
-                if (evaluacion.tieneActualizaciones == false) {
-                    nuevas.add(
-                        AccionPreventiva(
-                            id = "actualizaciones",
-                            descripcion =
-                                "Revisa las actualizaciones disponibles."
-                        )
-                    )
-                }
-
-                if (evaluacion.tieneDobleFactor == false) {
-                    nuevas.add(
-                        AccionPreventiva(
-                            id = "dobleFactor",
-                            descripcion =
-                                "Activa la autenticación de dos factores."
-                        )
-                    )
-                }
-
-                if (evaluacion.tieneRecuperacion == false) {
-                    nuevas.add(
-                        AccionPreventiva(
-                            id = "recuperacion",
-                            descripcion =
-                                "Configura la recuperación de tus cuentas."
-                        )
-                    )
-                }
-
-                repository.guardarPlan(evaluacionId, nuevas)
+                repository.guardarPlan(evaluacionId, PlanPreventivo.generar(evaluacion))
             }
             sincronizarPlan()
         }
@@ -102,15 +60,9 @@ class PlanViewModel(application: Application) :
                 val actual = repository.plan.first()
                 if (actual.evaluacionId != evaluacionId) return@launch
 
-                val actualizadas = actual.acciones.map { accion ->
-                    if (accion.id == id) {
-                        accion.copy(completada = completada)
-                    } else {
-                        accion
-                    }
-                }
+                val actualizadas = PlanPreventivo.cambiarEstado(actual.acciones, id, completada)
 
-                repository.guardarPlan(evaluacionId, actualizadas)
+                repository.guardarPlan(evaluacionId, actualizadas, soloSiEsActivo = true)
             }
             sincronizarPlan()
         }

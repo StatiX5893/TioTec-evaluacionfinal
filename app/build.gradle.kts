@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val consejosUrl = providers.gradleProperty("tiotecConsejosUrl").orElse("")
+
 android {
     namespace = "com.example.tiotecpreventivo"
     compileSdk {
@@ -17,19 +19,24 @@ android {
         versionName = "1.0"
         buildConfigField("String", "EVALUACIONES_URL", "\"\"")
         buildConfigField("String", "PLAN_URL", "\"\"")
+        val endpoint = consejosUrl.get().trim().replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "CONSEJOS_URL", "\"$endpoint\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
+            enableUnitTestCoverage = true
             buildConfigField("String", "EVALUACIONES_URL", "\"http://10.0.2.2:8081/\"")
             buildConfigField("String", "PLAN_URL", "\"http://10.0.2.2:8082/\"")
         }
         release {
+            applicationIdSuffix = ".entrega"
+            buildConfigField("String", "EVALUACIONES_URL", "\"http://10.0.2.2:8081/\"")
+            buildConfigField("String", "PLAN_URL", "\"http://10.0.2.2:8082/\"")
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }

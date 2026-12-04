@@ -120,6 +120,30 @@ class HistorialViewModel(application: Application) :
         }
     }
 
+    fun editarEvaluacion(id: String, alias: String, dispositivo: String) {
+        cambiarHistorial("No se pudo guardar la edición.") {
+            repository.editar(id, alias.trim(), dispositivo.trim())
+        }
+    }
+
+    fun eliminarEvaluacion(id: String) {
+        cambiarHistorial("No se pudo completar la eliminación.") {
+            repository.eliminar(id)
+        }
+    }
+
+    private fun cambiarHistorial(mensajeError: String, operacion: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                mutexSincronizacion.withLock { operacion() }
+                _error.value = null
+                sincronizarHistorial()
+            } catch (_: IOException) {
+                _error.value = mensajeError
+            }
+        }
+    }
+
     fun faltaPermisoDeRedLocal(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
             ContextCompat.checkSelfPermission(

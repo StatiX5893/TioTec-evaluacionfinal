@@ -7,6 +7,7 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -17,6 +18,9 @@ internal interface EvaluacionesApi {
 
     @PUT("api/evaluations/mobile/{id}")
     suspend fun guardar(@Path("id") id: String, @Body evaluacion: EvaluacionRemota): Response<Void>
+
+    @DELETE("api/evaluations/mobile/{id}")
+    suspend fun eliminar(@Path("id") id: String): Response<Void>
 }
 
 internal fun crearEvaluacionesApi(): EvaluacionesApi? = BuildConfig.EVALUACIONES_URL

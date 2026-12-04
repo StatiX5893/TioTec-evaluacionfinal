@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.tiotecpreventivo.ui.screens.ConsejosScreen
 import com.example.tiotecpreventivo.ui.screens.DispositivoScreen
 import com.example.tiotecpreventivo.ui.screens.EvaluacionScreen
 import com.example.tiotecpreventivo.ui.screens.HistorialScreen
@@ -12,6 +13,7 @@ import com.example.tiotecpreventivo.ui.screens.PerfilScreen
 import com.example.tiotecpreventivo.ui.screens.PlanScreen
 import com.example.tiotecpreventivo.ui.screens.ResultadoScreen
 import com.example.tiotecpreventivo.viewmodel.DispositivoViewModel
+import com.example.tiotecpreventivo.viewmodel.ConsejosViewModel
 import com.example.tiotecpreventivo.viewmodel.EvaluacionViewModel
 import com.example.tiotecpreventivo.viewmodel.HistorialViewModel
 import com.example.tiotecpreventivo.viewmodel.PerfilViewModel
@@ -23,7 +25,8 @@ fun AppNavigation(
     dispositivoViewModel: DispositivoViewModel,
     evaluacionViewModel: EvaluacionViewModel,
     planViewModel: PlanViewModel,
-    historialViewModel: HistorialViewModel
+    historialViewModel: HistorialViewModel,
+    consejosViewModel: ConsejosViewModel
 ) {
     val navController = rememberNavController()
 
@@ -41,7 +44,17 @@ fun AppNavigation(
                 },
                 onVerHistorial = {
                     navController.navigate("historial")
+                },
+                onVerConsejos = {
+                    navController.navigate("consejos")
                 }
+            )
+        }
+
+        composable("consejos") {
+            ConsejosScreen(
+                viewModel = consejosViewModel,
+                onVolver = { navController.popBackStack() }
             )
         }
 

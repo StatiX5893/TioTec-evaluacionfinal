@@ -11,6 +11,8 @@ import com.example.tiotecpreventivo.model.AccionPreventiva
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType
 import okhttp3.RequestBody
 import org.json.JSONArray
@@ -21,6 +23,7 @@ import retrofit2.HttpException
 private val Context.planDataStore by preferencesDataStore(
     name = "plan_preventivo"
 )
+private val mutexEnviosPlan = Mutex()
 
 data class PlanGuardado(
     val evaluacionId: String? = null,
@@ -69,7 +72,11 @@ class PlanRepository(context: Context) {
             }
     }
 
-    suspend fun guardarPlan(evaluacionId: String?, acciones: List<AccionPreventiva>) {
+    suspend fun guardarPlan(
+        evaluacionId: String?,
+        acciones: List<AccionPreventiva>,
+        soloSiEsActivo: Boolean = false
+    ) {
         val arreglo = JSONArray()
 
         acciones.forEach { accion ->
@@ -83,6 +90,7 @@ class PlanRepository(context: Context) {
         }
 
         appContext.planDataStore.edit { preferencias ->
+            if (soloSiEsActivo && preferencias[claveEvaluacion] != evaluacionId) return@edit
             preferencias[claveAcciones] = arreglo.toString()
             if (evaluacionId == null) {
                 preferencias.remove(claveEvaluacion)
@@ -95,8 +103,27 @@ class PlanRepository(context: Context) {
         }
     }
 
-    suspend fun sincronizar() {
-        val servidor = api ?: return
+    suspend fun descartar(evaluacionId: String) {
+        appContext.planDataStore.edit { preferencias ->
+            if (preferencias[claveEvaluacion] == evaluacionId) {
+                preferencias.remove(claveEvaluacion)
+                preferencias.remove(claveAcciones)
+            }
+            preferencias.remove(stringSetPreferencesKey("$prefijoProgreso$evaluacionId"))
+            preferencias.remove(stringPreferencesKey("$prefijoEnvio$evaluacionId"))
+            preferencias.remove(claveRevision(evaluacionId))
+        }
+    }
+
+    suspend fun eliminarEnServidor(evaluacionId: String) = mutexEnviosPlan.withLock {
+        descartar(evaluacionId)
+        val servidor = api ?: return@withLock
+        val respuesta = servidor.eliminar(evaluacionId)
+        if (!respuesta.isSuccessful) throw HttpException(respuesta)
+    }
+
+    suspend fun sincronizar() = mutexEnviosPlan.withLock {
+        val servidor = api ?: return@withLock
 
         // Incluye el plan que ya existía cuando se instaló la sincronización.
         appContext.planDataStore.edit { preferencias ->

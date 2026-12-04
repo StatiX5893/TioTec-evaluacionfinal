@@ -1,5 +1,7 @@
 package com.example.tiotecpreventivo.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -12,13 +14,15 @@ import androidx.compose.ui.unit.dp
 fun InicioScreen(
     onComenzar: () -> Unit,
     onVerPlan: () -> Unit,
-    onVerHistorial: () -> Unit
+    onVerHistorial: () -> Unit,
+    onVerConsejos: () -> Unit
 ) {
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -73,6 +77,13 @@ fun InicioScreen(
             ) {
                 Text("Ver historial")
             }
+
+            OutlinedButton(
+                onClick = onVerConsejos,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Consejos preventivos")
+            }
         }
     }
 }
@@ -84,7 +95,8 @@ fun InicioScreenPreview() {
         InicioScreen(
             onComenzar = {},
             onVerPlan = {},
-            onVerHistorial = {}
+            onVerHistorial = {},
+            onVerConsejos = {}
         )
     }
 }

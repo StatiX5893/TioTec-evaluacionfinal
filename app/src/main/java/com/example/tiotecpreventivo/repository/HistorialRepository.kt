@@ -3,6 +3,7 @@ package com.example.tiotecpreventivo.repository
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.tiotecpreventivo.model.EvaluacionGuardada
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,8 @@ class HistorialRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val claveHistorial = stringPreferencesKey("evaluaciones")
+    private val claveEliminaciones = stringSetPreferencesKey("evaluaciones_por_eliminar")
+    private val planes = PlanRepository(context)
     private val api = crearEvaluacionesApi()
     val servidorConfigurado = api != null
 
@@ -36,8 +39,40 @@ class HistorialRepository(context: Context) {
         }
     }
 
+    suspend fun editar(id: String, alias: String, dispositivo: String) {
+        actualizarHistorial { registros ->
+            registros.map { evaluacion ->
+                if (evaluacion.id == id) evaluacion.copy(
+                    aliasFicticio = alias,
+                    dispositivoFicticio = dispositivo,
+                    sincronizada = if (servidorConfigurado) false else null
+                ) else evaluacion
+            }
+        }
+    }
+
+    suspend fun eliminar(id: String) {
+        appContext.historialDataStore.edit { preferencias ->
+            val registros = leerEvaluaciones(preferencias[claveHistorial] ?: "[]")
+            preferencias[claveHistorial] = convertirATexto(registros.filterNot { it.id == id })
+            if (servidorConfigurado) {
+                preferencias[claveEliminaciones] = preferencias[claveEliminaciones].orEmpty() + id
+            }
+        }
+        planes.descartar(id)
+    }
+
     suspend fun sincronizar() {
         val servidor = api ?: return
+        val eliminaciones = appContext.historialDataStore.data.first()[claveEliminaciones].orEmpty()
+        for (id in eliminaciones) {
+            val respuesta = servidor.eliminar(id)
+            if (!respuesta.isSuccessful) throw HttpException(respuesta)
+            planes.eliminarEnServidor(id)
+            appContext.historialDataStore.edit { preferencias ->
+                preferencias[claveEliminaciones] = preferencias[claveEliminaciones].orEmpty() - id
+            }
+        }
 
         evaluaciones.first().filter { it.sincronizada == false }.forEach { pendiente ->
             val respuesta = servidor.guardar(pendiente.id, EvaluacionRemota(pendiente))
@@ -53,7 +88,7 @@ class HistorialRepository(context: Context) {
         actualizarHistorial { locales ->
             val porId = remotas.associateBy { it.id }.toMutableMap()
             for (local in locales) {
-                if (local.sincronizada == false || local.id !in porId) porId[local.id] = local
+                if (local.sincronizada != true) porId[local.id] = local
             }
             porId.values.sortedByDescending { it.fecha }
         }
