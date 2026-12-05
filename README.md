@@ -78,7 +78,7 @@ La pantalla observa el estado y envía acciones al ViewModel. Los repositorios g
 
 Para sincronizar desde el emulador se necesitan MySQL 8.4, Java 17 o superior y Maven. MySQL debe estar iniciado como servicio de Windows en el puerto `3306`. Workbench sirve para preparar y consultar la base de datos.
 
-1. En Workbench, ejecutar [`backend/mysql/setup-mysql.sql`](backend/mysql/setup-mysql.sql) con una cuenta administradora. Si el script crea el usuario `tiotec_app`, usar la contraseña que devuelve MySQL. Si el usuario ya existe, usar su contraseña actual.
+1. En Workbench, ejecutar [`backend/mysql/setup-mysql.sql`](backend/mysql/setup-mysql.sql) con una cuenta administradora. En una instalación nueva, el script crea el usuario `tiotec_app` y MySQL muestra la contraseña que generó para esa computadora. Si el usuario ya existe, usar su contraseña actual.
 2. En la terminal PowerShell de Android Studio, desde la raíz del proyecto, ejecutar una vez el bloque siguiente e introducir la contraseña de `tiotec_app` cuando se solicite. Repetir este paso si se cambia la contraseña o se configura el proyecto en otra computadora.
 
 ```powershell
@@ -89,6 +89,16 @@ Read-Host 'Contraseña MySQL de tiotec_app' -AsSecureString |
 ```
 
 La credencial se cifra para el usuario de Windows que la guardó. Git excluye `backend/.local/`, donde también quedan los registros del arranque.
+
+#### Si `tiotec_app` ya existe y no se conoce su contraseña
+
+Un administrador del MySQL local puede generar una contraseña nueva desde Workbench:
+
+```sql
+ALTER USER 'tiotec_app'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+```
+
+MySQL muestra la contraseña nueva en el resultado. Volver al paso 2 y guardarla en esa computadora. Cada instalación usa su propia credencial.
 
 ### Ejecutar y sincronizar desde Android Studio
 
