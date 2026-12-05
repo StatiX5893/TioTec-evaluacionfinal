@@ -68,6 +68,29 @@ MainActivity.kt Punto de entrada y creación de ViewModels
 
 La pantalla observa el estado y envía acciones al ViewModel. Los repositorios gestionan el almacenamiento local y la comunicación con las API.
 
+### Los dos microservicios de TíoTec
+
+| Servicio propio | Carpeta | Puerto HTTP | Base de datos | Responsabilidad |
+| --- | --- | --- | --- | --- |
+| Evaluaciones | `backend/evaluation-service/` | `8081` | `tiotec_evaluaciones` | Registra las respuestas y mantiene el historial de evaluaciones. |
+| Plan preventivo | `backend/plan-service/` | `8082` | `tiotec_plan` | Guarda las acciones del plan y su estado por ID de evaluación. |
+
+Cada servicio tiene su punto de entrada Spring Boot (`EvaluationApplication.java` o `PlanApplication.java`) y su propio `src/main/resources/application.properties`. En ese archivo, `server.port` define el puerto HTTP y `spring.datasource.url` indica la base de datos. Ambos se conectan al servidor MySQL local en el puerto `3306`.
+
+### De la pantalla al microservicio
+
+Las rutas de Android parten de `app/src/main/java/com/example/tiotecpreventivo/`. El botón **Sincronizar plan** sigue este recorrido:
+
+| Paso | Archivo | Qué hace |
+| --- | --- | --- |
+| Navegación | `navigation/AppNavigation.kt` | Abre la ruta `plan` y muestra `PlanScreen`. |
+| Interfaz | `ui/screens/PlanScreen.kt` | Llama a `viewModel.sincronizarPlan()` al pulsar **Sincronizar plan**. |
+| Estado y coordinación | `viewmodel/PlanViewModel.kt` | Inicia la sincronización y actualiza el mensaje de la pantalla. |
+| Datos y HTTP | `repository/PlanRepository.kt` y `repository/PlanApi.kt` | Prepara el JSON pendiente y lo envía con Retrofit mediante `PUT /api/plans/mobile/{id}`. |
+| Backend | `PlanMovilController.java` y `PlanMovilService.java` dentro de `backend/plan-service/` | Reciben el plan y guardan sus acciones en MySQL. |
+
+La app consulta el historial con `GET /api/evaluations/mobile`, guarda o actualiza una evaluación con `PUT /api/evaluations/mobile/{id}` y la elimina con `DELETE /api/evaluations/mobile/{id}`. Para los consejos, `ConsejosApi.kt` hace un `GET` a **MockAPI**, el servicio externo configurado con `tiotecConsejosUrl` en `gradle.properties`. Retrofit hace la petición y Gson convierte el JSON en objetos `Consejo`.
+
 ## Cómo ejecutar
 
 1. Clonar o descargar el repositorio y abrir en Android Studio la carpeta que contiene `settings.gradle.kts` y `gradlew`.
@@ -142,9 +165,96 @@ El APK de depuración se genera normalmente en `app/build/outputs/apk/debug/app-
 
 ### APK firmado de demostración
 
+| Variante | Uso en TíoTec | Firma |
+| --- | --- | --- |
+| `debug` | Desarrollo y pruebas desde **Run** en Android Studio. | Clave de depuración aplicada por Gradle. |
+| `release` | APK de demostración para la entrega. | Firma creada en Android Studio con el almacén de claves `.jks`. |
+
 En Android Studio, usar **Build → Generate Signed Bundle / APK → APK** y seleccionar la variante `release`. Elegir o crear el almacén de claves en una carpeta personal. Guardar la clave y sus contraseñas fuera del repositorio. Para usar el APK de la entrega, instalar `app-release.apk` en el emulador.
 
 El APK firmado tiene el identificador `com.example.tiotecpreventivo.entrega`, por lo que puede instalarse junto a la app de depuración y parte con su propio almacenamiento. Para demostrar el historial sincronizado con MySQL, instalarlo en el emulador de la misma computadora que ejecuta los dos servicios. La evaluación y el plan locales también están disponibles en un dispositivo físico, y los consejos de MockAPI requieren Internet.
+
+## Consultas de MySQL para la defensa
+
+Ejecutar cada ejemplo en Workbench después de iniciar los dos servicios. Los ejemplos con **Demo Ana** y **Demo Luis** usan los registros del script [datos-demo.sql](backend/mysql/datos-demo.sql).
+
+### Ver todas las evaluaciones
+
+```sql
+SELECT *
+FROM tiotec_evaluaciones.vista_evaluaciones;
+```
+
+### Filtrar la vista por perfil
+
+Cambiar `Pablo` por un alias que aparezca en la consulta anterior.
+
+```sql
+SELECT *
+FROM tiotec_evaluaciones.vista_evaluaciones
+WHERE `Perfil` = 'Pablo';
+```
+
+### Ver el detalle de las acciones de un plan
+
+```sql
+SELECT e.alias AS perfil,
+       e.device AS celular,
+       a.descripcion AS accion,
+       CASE
+           WHEN a.accion_id IS NULL THEN 'Sin acciones registradas'
+           WHEN a.completada = 1 THEN 'Completada'
+           ELSE 'Pendiente'
+       END AS estado
+FROM tiotec_evaluaciones.evaluation AS e
+LEFT JOIN tiotec_plan.acciones_plan AS a
+    ON BIN_TO_UUID(e.identificador_movil) = a.evaluacion_id
+WHERE e.alias = 'Demo Ana'
+ORDER BY e.created_at DESC, a.posicion;
+```
+
+### Practicar una actualización con Demo Luis
+
+Ejecutar el bloque completo. El resultado del `SELECT` muestra el cambio antes de que `ROLLBACK` restaure los datos originales.
+
+```sql
+START TRANSACTION;
+
+UPDATE tiotec_evaluaciones.evaluation
+SET device = 'iPhone actualizado'
+WHERE identificador_movil =
+    UUID_TO_BIN('f1939590-e74a-496e-a1ef-d53ee4757551');
+
+SELECT *
+FROM tiotec_evaluaciones.vista_evaluaciones
+WHERE `Perfil` = 'Demo Luis';
+
+ROLLBACK;
+```
+
+### Practicar una eliminación con Demo Luis
+
+Ejecutar el bloque completo. Primero se eliminan las acciones, luego el plan y al final la evaluación. El `SELECT` muestra la vista antes de que `ROLLBACK` recupere los registros de demostración.
+
+```sql
+START TRANSACTION;
+
+SET @id_demo_luis = 'f1939590-e74a-496e-a1ef-d53ee4757551';
+
+DELETE FROM tiotec_plan.acciones_plan
+WHERE evaluacion_id = @id_demo_luis;
+
+DELETE FROM tiotec_plan.planes_evaluacion
+WHERE evaluacion_id = @id_demo_luis;
+
+DELETE FROM tiotec_evaluaciones.evaluation
+WHERE identificador_movil = UUID_TO_BIN(@id_demo_luis);
+
+SELECT *
+FROM tiotec_evaluaciones.vista_evaluaciones;
+
+ROLLBACK;
+```
 
 ## Consejos preventivos
 
@@ -167,6 +277,16 @@ La URL del recurso se configura con `tiotecConsejosUrl` en `gradle.properties`. 
 Cada pulsación válida de Ver resultado añade un registro al historial, incluso con respuestas repetidas.
 
 ## Pruebas unitarias
+
+Las **12 pruebas unitarias de Android** usan **JUnit 4** y están en `app/src/test/java/com/example/tiotecpreventivo/`. En Android Studio se pueden ejecutar con el triángulo verde junto a la clase o al método anotado con `@Test`.
+
+| Prueba | Qué verifica |
+| --- | --- |
+| `ValidacionFormulariosTest.kt` | Validaciones del perfil y del dispositivo. |
+| `EvaluacionPreventivaTest.kt` | Respuestas obligatorias, medidas activas, orientación y recomendaciones. |
+| `PlanPreventivoTest.kt` | Generación de acciones y cambio de estado de la acción elegida. |
+
+Las pruebas unitarias de Android trabajan directamente con la lógica del proyecto. MockK no está incluido. En el backend, `EvaluationServiceTest.java` y `PlanServiceTest.java` usan **JUnit 5**, **Spring Boot Test** y el perfil **H2**. Están en `src/test` dentro de cada microservicio y pueden ejecutarse con `mvn test` desde la carpeta de su `pom.xml`.
 
 Desde la raíz del proyecto, ejecutar:
 
