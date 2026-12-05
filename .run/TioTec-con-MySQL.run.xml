@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="TioTec con MySQL" type="AndroidRunConfigurationType" factoryName="Android App">
+    <module name="TioTecPreventivo.app" />
+    <option name="ANDROID_RUN_CONFIGURATION_SCHEMA_VERSION" value="1" />
+    <option name="DEPLOY" value="true" />
+    <option name="MODE" value="default_activity" />
+    <method v="2">
+      <option name="Gradle.BeforeRunTask" enabled="true" tasks="iniciarBackendLocal" externalProjectPath="$PROJECT_DIR$" vmOptions="" scriptParameters="" />
+      <option name="Android.Gradle.BeforeRunTask" enabled="true" />
+    </method>
+  </configuration>
+</component>
