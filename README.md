@@ -70,35 +70,36 @@ La pantalla observa el estado y envía acciones al ViewModel. Los repositorios g
 
 ## Cómo ejecutar
 
-1. Clonar o descargar https://github.com/StatiX5893/TioTec-evaluacionfinal.
-2. Abrir en Android Studio la carpeta que contiene `settings.gradle.kts` y `gradlew`.
-3. Instalar los componentes de SDK solicitados y sincronizar Gradle. La descarga inicial de dependencias requiere internet.
-4. Seleccionar un emulador o dispositivo compatible.
-5. Ejecutar la configuración `app` con Run.
+1. Clonar o descargar el repositorio y abrir en Android Studio la carpeta que contiene `settings.gradle.kts` y `gradlew`.
+2. Instalar los componentes del SDK solicitados y sincronizar Gradle. La descarga inicial de dependencias requiere internet.
+3. Seleccionar un emulador o un dispositivo compatible. Para probar la app con almacenamiento local, elegir la configuración `app` y pulsar **Run**.
 
-La evaluación y el plan funcionan con almacenamiento local. Para sincronizar los datos y consultar el avance en MySQL se necesitan MySQL 8.4, Java 17 o superior y Maven.
+### Configurar MySQL una vez en Windows
 
-1. En MySQL Workbench, abrir y ejecutar [`backend/mysql/setup-mysql.sql`](backend/mysql/setup-mysql.sql) con una cuenta administradora. Si el script crea el usuario `tiotec_app`, guardar la contraseña que devuelve MySQL. Si el usuario ya existía, usar su contraseña actual.
-2. Desde la raíz del proyecto, abrir una terminal de PowerShell para el servicio del plan. Introducir la contraseña local cuando se solicite.
+Para sincronizar desde el emulador se necesitan MySQL 8.4, Java 17 o superior y Maven. MySQL debe estar iniciado como servicio de Windows en el puerto `3306`. Workbench sirve para preparar y consultar la base de datos.
 
-```powershell
-$env:TIOTEC_PLAN_DB_PASSWORD = Read-Host 'Contraseña de tiotec_app'
-Set-Location .\backend\plan-service
-mvn spring-boot:run
-```
-
-3. Una vez que el servicio del plan inicie en el puerto `8082`, abrir otra terminal de PowerShell desde la raíz del proyecto e iniciar el servicio de evaluaciones.
+1. En Workbench, ejecutar [`backend/mysql/setup-mysql.sql`](backend/mysql/setup-mysql.sql) con una cuenta administradora. Si el script crea el usuario `tiotec_app`, usar la contraseña que devuelve MySQL. Si el usuario ya existe, usar su contraseña actual.
+2. En la terminal PowerShell de Android Studio, desde la raíz del proyecto, ejecutar una vez el bloque siguiente e introducir la contraseña de `tiotec_app` cuando se solicite. Repetir este paso si se cambia la contraseña o se configura el proyecto en otra computadora.
 
 ```powershell
-$env:TIOTEC_DB_PASSWORD = Read-Host 'Contraseña de tiotec_app'
-Set-Location .\backend\evaluation-service
-mvn spring-boot:run
+New-Item -ItemType Directory -Force -Path '.\backend\.local' | Out-Null
+Read-Host 'Contraseña MySQL de tiotec_app' -AsSecureString |
+    ConvertFrom-SecureString |
+    Set-Content -LiteralPath '.\backend\.local\mysql.credential' -Encoding ascii
 ```
 
-4. Con ambos servicios activos, abrir y ejecutar [`backend/mysql/datos-demo.sql`](backend/mysql/datos-demo.sql) en Workbench para cargar dos evaluaciones ficticias. La consulta final muestra **Demo Ana** con **3 de 4** y **Demo Luis** con **2 de 4**. Se puede ejecutar de nuevo sin duplicar los ejemplos.
-5. Para probar el flujo desde la app, ejecutar la variante `debug` en el emulador de Android Studio, completar una evaluación y marcar una actividad del plan. En Android 17, permitir el acceso a la red local cuando se solicite. Si un servicio estuvo detenido, reintentar desde **Sincronizar historial** o **Sincronizar plan**.
+La credencial se cifra para el usuario de Windows que la guardó. Git excluye `backend/.local/`, donde también quedan los registros del arranque.
 
-Las variantes `debug` y `release` de demostración en el emulador conectan con el servicio de evaluaciones en `10.0.2.2:8081` y el servicio del plan en `10.0.2.2:8082`. En Workbench, volver a ejecutar esta consulta para ver las medidas activas y el progreso:
+### Ejecutar y sincronizar desde Android Studio
+
+1. Seleccionar **TioTec con MySQL** en el desplegable junto a **Run** y pulsar **Run**. Si la configuración todavía no aparece después de clonar, sincronizar Gradle y volver a abrir el proyecto.
+2. La tarea `iniciarBackendLocal` comprueba MySQL e inicia el servicio del plan en `8082` y el de evaluaciones en `8081`. Si ya están activos, los reutiliza. Cuando ambos responden, Android Studio continúa con el arranque de la app.
+3. Completar una evaluación y marcar una acción del plan. En Android 17, permitir el acceso a la red local cuando se solicite. Si había cambios pendientes, pulsar **Sincronizar historial** o **Sincronizar plan**.
+4. Abrir Workbench y ejecutar la consulta de abajo. Opcionalmente, ejecutar [`backend/mysql/datos-demo.sql`](backend/mysql/datos-demo.sql) con ambos servicios activos para cargar dos evaluaciones ficticias. La consulta final del script muestra **Demo Ana** con **3 de 4** y **Demo Luis** con **2 de 4**.
+
+Después de reiniciar el equipo, volver a elegir **TioTec con MySQL** y pulsar **Run**. Si el servicio de MySQL está configurado para iniciar automáticamente y la credencial sigue vigente, no hace falta abrir terminales ni volver a introducir la contraseña. Si falla el arranque, revisar la salida de `iniciarBackendLocal` y los registros en `backend/.local/`.
+
+Las variantes `debug` y `release` de demostración en el emulador se conectan al servicio de evaluaciones en `10.0.2.2:8081` y al servicio del plan en `10.0.2.2:8082`. Esta consulta muestra las medidas activas y el progreso:
 
 ```sql
 SELECT * FROM tiotec_evaluaciones.vista_evaluaciones;
