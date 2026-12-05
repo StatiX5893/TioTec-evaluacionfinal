@@ -76,9 +76,26 @@ La pantalla observa el estado y envía acciones al ViewModel. Los repositorios g
 
 ### Configurar MySQL una vez en Windows
 
-Para sincronizar desde el emulador se necesitan MySQL 8.4, Java 17 o superior y Maven. MySQL debe estar iniciado como servicio de Windows en el puerto `3306`. Workbench sirve para preparar y consultar la base de datos.
+Para sincronizar desde el emulador se necesitan MySQL Community Server 8.4, MySQL Workbench, Java 17 o superior y Maven.
 
-1. En Workbench, ejecutar [`backend/mysql/setup-mysql.sql`](backend/mysql/setup-mysql.sql) con una cuenta administradora. En una instalación nueva, el script crea el usuario `tiotec_app` y MySQL muestra la contraseña que generó para esa computadora. Si el usuario ya existe, usar su contraseña actual.
+#### Crear la conexión en MySQL Workbench
+
+1. Instalar **MySQL Community Server 8.4** y **MySQL Workbench**. En **MySQL Configurator**, configurar el servidor local en el puerto `3306`, definir la contraseña de la cuenta administradora y dejar activado el inicio automático del servicio de Windows. [Instalación de MySQL en Windows](https://dev.mysql.com/doc/refman/8.4/en/windows-installation.html)
+2. Abrir Workbench y pulsar **+** junto a **MySQL Connections**. Completar estos campos. [Crear una conexión en Workbench](https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-new.html)
+
+   | Campo | Valor |
+   | --- | --- |
+   | Connection Name | `TioTec local` |
+   | Connection Method | `Standard (TCP/IP)` |
+   | Hostname | `127.0.0.1` |
+   | Port | `3306` |
+   | Username | `root` u otra cuenta administradora de esa instalación |
+
+3. Pulsar **Test Connection** e introducir la contraseña de la cuenta administradora. Si la prueba funciona, pulsar **OK** y abrir **TioTec local** desde la pantalla de inicio de Workbench. [Parámetros de conexión TCP/IP](https://dev.mysql.com/doc/workbench/en/wb-mysql-connections-methods-standard.html)
+
+#### Preparar las bases de datos de TíoTec
+
+1. En la conexión **TioTec local** de Workbench, abrir el archivo [`backend/mysql/setup-mysql.sql`](backend/mysql/setup-mysql.sql) desde la carpeta del proyecto y ejecutar el script completo con la cuenta administradora. En una instalación nueva, el script crea el usuario `tiotec_app` y MySQL muestra la contraseña que generó para esa computadora. Si el usuario ya existe, usar su contraseña actual.
 2. En la terminal PowerShell de Android Studio, desde la raíz del proyecto, ejecutar una vez el bloque siguiente e introducir la contraseña de `tiotec_app` cuando se solicite. Repetir este paso si se cambia la contraseña o se configura el proyecto en otra computadora.
 
 ```powershell
